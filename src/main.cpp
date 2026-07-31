@@ -1,66 +1,62 @@
 #include <iostream>
+#include <cstdlib>
 
-// Définition des différents états du jeu
 enum class GameState {
     MainMenu,
     StoryMode,
-    FreeCombat
+    FreeCombat,
+    Quit
 };
 
 int main() {
     GameState currentState = GameState::MainMenu;
-    bool isRunning = true;
 
-    std::cout << "=== VILLE ARCADE 90s ===" << std::endl;
-
-    // Boucle principale du jeu (Game Loop)
-    while (isRunning) {
+    while (currentState != GameState::Quit) {
         
-        // 1. GESTION DU MENU PRINCIPAL
+        // 1. MENU PRINCIPAL
         if (currentState == GameState::MainMenu) {
-            std::cout << "\n--- MENU PRINCIPAL ---" << std::endl;
-            std::cout << "1. Mode Histoire (Parcours de la ville)" << std::endl;
-            std::cout << "2. Combat Libre (Arane)" << std::endl;
-            std::cout << "3. Quitter" << std::endl;
+            std::cout << "\n=======================================\n";
+            std::cout << "      VILLE ARCADE 90s - MENU          \n";
+            std::cout << "=======================================\n";
+            std::cout << "1. Mode Histoire (Rues de la ville)\n";
+            std::cout << "2. Combat Libre (Arene 1v1)\n";
+            std::cout << "3. Quitter\n";
             std::cout << "Choix : ";
 
-            int choice;
-            std::cin >> choice;
+            int choice = 0;
+            if (!(std::cin >> choice)) {
+                std::cin.clear();
+                std::cin.ignore(1000, '\n');
+                continue;
+            }
 
             switch (choice) {
-                case 1:
-                    currentState = GameState::StoryMode;
-                    break;
-                case 2:
-                    currentState = GameState::FreeCombat;
-                    break;
-                case 3:
-                    isRunning = false;
-                    break;
-                default:
-                    std::cout << "Option invalide !" << std::endl;
+                case 1: currentState = GameState::StoryMode; break;
+                case 2: currentState = GameState::FreeCombat; break;
+                case 3: currentState = GameState::Quit; break;
+                default: std::cout << "Option invalide !\n";
             }
         }
-
+        
         // 2. MODE HISTOIRE
         else if (currentState == GameState::StoryMode) {
-            std::cout << "\n[MODE HISTOIRE] Vous etes dans les rues neon de la ville..." << std::endl;
-            std::cout << "(Appuie sur 0 pour revenir au menu) : ";
-            int input;
-            std::cin >> input;
-            if (input == 0) currentState = GameState::MainMenu;
+            std::cout << "\n[STORY MODE] Tu avances dans les rues illuminées par les néons...\n";
+            std::cout << "Tape 0 pour revenir au menu : ";
+            int choice;
+            std::cin >> choice;
+            if (choice == 0) currentState = GameState::MainMenu;
         }
 
         // 3. COMBAT LIBRE
         else if (currentState == GameState::FreeCombat) {
-            std::cout << "\n[COMBAT LIBRE] Arane 1v1 engagee !" << std::endl;
-            std::cout << "(Appuie sur 0 pour revenir au menu) : ";
-            int input;
-            std::cin >> input;
-            if (input == 0) currentState = GameState::MainMenu;
+            std::cout << "\n[COMBAT LIBRE] Arene de baston activee !\n";
+            std::cout << "Tape 0 pour revenir au menu : ";
+            int choice;
+            std::cin >> choice;
+            if (choice == 0) currentState = GameState::MainMenu;
         }
     }
 
-    std::cout << "Fermeture du jeu..." << std::endl;
+    std::cout << "\nFermeture du jeu. A bientot !\n";
     return 0;
 }
