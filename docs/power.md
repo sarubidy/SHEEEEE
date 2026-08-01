@@ -28,6 +28,7 @@
 
 ### Eveil
 - Condition : pv restant à 25% ou moins, mais les soins sont toujours possibles durants et après l'éveil
+- Activation : maintenir méditation plus que la jauge
 - Avantage : boost l'éficacité des precédents paramètres de +50%
 - durée 30 secondes
 - Limites: 1 seule utilisation toutes les 90 secondes
