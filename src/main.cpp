@@ -42,7 +42,7 @@ struct Fighter {
     float awakenCooldown = 0.0f;
     float attackTimer = 0.0f;
     int airJumpsRemaining = 1;
-    int wins = 0; // Score du joueur
+    int wins = 0;
     Color color = RED;
 };
 
@@ -78,7 +78,7 @@ const Stage STAGES[] = {
 const int STAGE_COUNT = 4;
 
 // Timers
-const float TIMER_OPTIONS[] = { 90.0f, 180.0f, -1.0f }; // -1 = Infini
+const float TIMER_OPTIONS[] = { 90.0f, 180.0f, -1.0f }; 
 const char* TIMER_NAMES[] = { "1:30", "3:00", "Infini" };
 const int TIMER_COUNT = 3;
 
@@ -211,6 +211,15 @@ int main() {
 
     SetTargetFPS(60);
 
+    // --- CHARGEMENT DES TEXTURES ---
+    Texture2D villainIdleTex = LoadTexture("assets/villain_idle.png");
+
+    // Variables d'animation pour le Vilain (P2 Idle)
+    int p2IdleFrameCount = 4;
+    int p2IdleCurrentFrame = 0;
+    float p2IdleTimer = 0.0f;
+    float p2IdleSpeed = 0.15f; // Vitesse de l'animation de respiration
+
     const float groundY = 400.0f;
     const float gravity = 1200.0f;
     const float arenaLeft = 20.0f;
@@ -225,7 +234,7 @@ int main() {
 
     GameState currentState = MENU_MAIN;
     int mainMenuOption = 0; 
-    int gameOverOption = 0; // Option du menu de fin
+    int gameOverOption = 0; 
 
     Fighter p1;
     Fighter p2;
@@ -287,14 +296,21 @@ int main() {
                     break;
                 }
 
+                // Orientation des personnages
                 p1.facingRight = (p1.position.x < p2.position.x);
                 p2.facingRight = (p2.position.x < p1.position.x);
+
+                // --- MISE À JOUR DE L'ANIMATION P2 IDLE ---
+                p2IdleTimer += deltaTime;
+                if (p2IdleTimer >= p2IdleSpeed) {
+                    p2IdleTimer = 0.0f;
+                    p2IdleCurrentFrame = (p2IdleCurrentFrame + 1) % p2IdleFrameCount;
+                }
 
                 if (roundResetTimer >= 0.0f) {
                     roundResetTimer -= deltaTime;
 
                     if (roundResetTimer <= 0.0f) {
-                        // Vérifier si un joueur a gagné le Match (2 Victoires)
                         if (p1.wins >= 2 || p2.wins >= 2) {
                             matchWinner = (p1.wins >= 2) ? 1 : 2;
                             gameOverOption = 0;
@@ -310,7 +326,6 @@ int main() {
                         matchTimer -= deltaTime;
                         if (matchTimer <= 0.0f) {
                             matchTimer = 0.0f;
-                            // Égalité de temps -> celui avec le plus de PV gagne la manche
                             if (p1.hp > p2.hp) p1.wins++;
                             else if (p2.hp > p1.hp) p2.wins++;
                             roundResetTimer = 2.5f;
@@ -476,25 +491,23 @@ int main() {
             }
 
             case GAME_OVER_MENU: {
-                // Défilement du "SHEEEEE"
                 sheeeeScrollX -= 450.0f * deltaTime;
                 if (sheeeeScrollX < -1200.0f) sheeeeScrollX = 1000.0f;
 
-                // Contrôles du Menu de Fin
                 if (IsKeyPressed(KEY_UP)) gameOverOption = (gameOverOption - 1 + 3) % 3;
                 if (IsKeyPressed(KEY_DOWN)) gameOverOption = (gameOverOption + 1) % 3;
 
                 if (IsKeyPressed(KEY_ENTER)) {
-                    if (gameOverOption == 0) { // Réessayer
+                    if (gameOverOption == 0) {
                         FullMatchReset(p1, p2, projectiles, p1Start, p2Start, P_COLORS[p1ColorIndex], P_COLORS[p2ColorIndex], TIMER_OPTIONS[selectedTimerIndex], matchTimer);
                         roundResetTimer = -1.0f;
                         sheeeeScrollX = 1000.0f;
                         currentState = GAMEPLAY;
                     }
-                    else if (gameOverOption == 1) { // Sélection des personnages
+                    else if (gameOverOption == 1) {
                         currentState = MENU_FREE_FIGHT_CONFIG;
                     }
-                    else if (gameOverOption == 2) { // Menu Principal
+                    else if (gameOverOption == 2) {
                         currentState = MENU_MAIN;
                     }
                 }
@@ -555,28 +568,45 @@ int main() {
                 DrawCircleV(projectile.position, projectile.radius, projectile.color);
             }
 
-            // Dessin des Joueurs
-            auto drawFighter = [](const Fighter& fighter) {
-                Rectangle hitbox = GetFighterHitbox(fighter);
-                Color bodyColor = fighter.isAwakened ? GOLD : fighter.color;
-                DrawRectangleRec(hitbox, bodyColor);
-                
-                if (fighter.isMeditating) {
-                    DrawCircleLines((int)(hitbox.x + hitbox.width / 2.0f), (int)(hitbox.y + hitbox.height / 2.0f), 40.0f, YELLOW);
-                }
-                
-                if (fighter.isBlocking) {
-                    DrawRectangleLines((int)hitbox.x - 4, (int)hitbox.y - 4, (int)hitbox.width + 8, (int)hitbox.height + 8, SKYBLUE);
-                }
+            // --- DESSIN DU JOUEUR 1 ---
+            Rectangle p1Hitbox = GetFighterHitbox(p1);
+            Color p1BodyColor = p1.isAwakened ? GOLD : p1.color;
+            DrawRectangleRec(p1Hitbox, p1BodyColor);
+            if (p1.isMeditating) DrawCircleLines((int)(p1Hitbox.x + p1Hitbox.width / 2.0f), (int)(p1Hitbox.y + p1Hitbox.height / 2.0f), 40.0f, YELLOW);
+            if (p1.isBlocking) DrawRectangleLines((int)p1Hitbox.x - 4, (int)p1Hitbox.y - 4, (int)p1Hitbox.width + 8, (int)p1Hitbox.height + 8, SKYBLUE);
+            if (p1.attackTimer > 0.0f) {
+                int fx = p1.facingRight ? (int)(p1Hitbox.x + p1Hitbox.width) : (int)(p1Hitbox.x - 12);
+                DrawRectangle(fx, (int)p1Hitbox.y + 18, 12, 18, WHITE);
+            }
 
-                if (fighter.attackTimer > 0.0f) {
-                    int fx = fighter.facingRight ? (int)(hitbox.x + hitbox.width) : (int)(hitbox.x - 12);
-                    DrawRectangle(fx, (int)hitbox.y + 18, 12, 18, WHITE);
-                }
-            };
+            // --- DESSIN DU JOUEUR 2 (AVEC TEXTURE SPRITE SI AU REPOS) ---
+            bool isP2Moving = IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_RIGHT) || !p2.isGrounded;
+            bool isP2DoingAction = p2.isCrouched || p2.isBlocking || p2.isMeditating || (p2.attackTimer > 0.0f);
 
-            drawFighter(p1);
-            drawFighter(p2);
+            if (!isP2Moving && !isP2DoingAction && villainIdleTex.id > 0) {
+                // Utilisation du Sprite pour le Repos
+                Rectangle sourceRec = { (float)(p2IdleCurrentFrame * 128), 0.0f, 128.0f, 128.0f };
+                if (!p2.facingRight) sourceRec.width = -sourceRec.width; // Flip Horizontal si regarde à gauche
+
+                // Offset de centrage pour faire correspondre le Sprite (128x128) avec la Hitbox (50x100)
+                Vector2 drawPos = { p2.position.x - 39.0f, p2.position.y - 28.0f };
+                DrawTextureRec(villainIdleTex, sourceRec, drawPos, WHITE);
+
+                if (p2.isAwakened) {
+                    DrawCircleLines((int)(p2.position.x + p2.width / 2.0f), (int)(p2.position.y + p2.height / 2.0f), 55.0f, GOLD);
+                }
+            } else {
+                // Fallback sur le rectangle classique si en mouvement / action
+                Rectangle p2Hitbox = GetFighterHitbox(p2);
+                Color p2BodyColor = p2.isAwakened ? GOLD : p2.color;
+                DrawRectangleRec(p2Hitbox, p2BodyColor);
+                if (p2.isMeditating) DrawCircleLines((int)(p2Hitbox.x + p2Hitbox.width / 2.0f), (int)(p2Hitbox.y + p2Hitbox.height / 2.0f), 40.0f, YELLOW);
+                if (p2.isBlocking) DrawRectangleLines((int)p2Hitbox.x - 4, (int)p2Hitbox.y - 4, (int)p2Hitbox.width + 8, (int)p2Hitbox.height + 8, SKYBLUE);
+                if (p2.attackTimer > 0.0f) {
+                    int fx = p2.facingRight ? (int)(p2Hitbox.x + p2Hitbox.width) : (int)(p2Hitbox.x - 12);
+                    DrawRectangle(fx, (int)p2Hitbox.y + 18, 12, 18, WHITE);
+                }
+            }
 
             // Interface P1
             DrawRectangle(30, 30, 350, 20, RED);
@@ -623,15 +653,12 @@ int main() {
             if (currentState == GAME_OVER_MENU) {
                 DrawRectangle(0, 0, 1000, 600, Fade(BLACK, 0.6f));
 
-                // Bandeau Défilant SHEEEEE
                 DrawRectangle(0, 120, 1000, 90, Fade(BLACK, 0.8f));
                 DrawText("SHEEEEEEEEEEEEEEEEEEEEEE", (int)sheeeeScrollX, 130, 70, GOLD);
 
-                // Annonce Gagnant
                 const char* winnerText = (matchWinner == 1) ? "VICTOIRE DE JOUEUR 1 !" : "VICTOIRE DE JOUEUR 2 !";
                 DrawText(winnerText, 280, 240, 36, (matchWinner == 1) ? p1.color : p2.color);
 
-                // Menu d'options
                 const char* endOptions[] = { "Reessayer", "Selection des Personnages", "Menu Principal" };
                 for (int i = 0; i < 3; i++) {
                     Color color = (i == gameOverOption) ? YELLOW : RAYWHITE;
@@ -645,6 +672,9 @@ int main() {
 
         EndDrawing();
     }
+
+    // Unload textures
+    UnloadTexture(villainIdleTex);
 
     CloseWindow();
     return 0;
